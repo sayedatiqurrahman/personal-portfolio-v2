@@ -66,14 +66,14 @@ function ExperienceCard({ exp }: { exp: ExperienceItem }) {
 
 function CompanyNode({ exp, className }: { exp: ExperienceItem; className: string }) {
   return (
-    <span className={`absolute top-6 w-8 h-8 rounded bg-surface-container-high border border-primary/30 flex items-center justify-center overflow-hidden text-primary font-bold text-xs z-10 ${className}`}>
+    <span className={`absolute top-6 w-8 h-8 md:w-12 md:h-12 rounded bg-surface-container-high border border-primary/30 flex items-center justify-center overflow-hidden text-primary font-bold text-sm z-10 ${className}`}>
       {exp.companyLogo ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={exp.companyLogo}
           alt={exp.company}
-          width={32}
-          height={32}
+          width={48}
+          height={48}
           loading="lazy"
           decoding="async"
           className="w-full h-full object-contain"
@@ -108,11 +108,13 @@ function DoubleTimeline({ experience }: { experience: ExperienceItem[] }) {
   return (
     <div className="relative">
       <div className="absolute left-1/2 top-0 bottom-0 w-px -translate-x-1/2 bg-outline-variant/60" aria-hidden="true" />
-      <div className="grid grid-cols-2 gap-8">
+      <div className="grid grid-cols-2 gap-20">
         <div className="space-y-6">
           {left.map((exp) => (
             <div key={exp.id} className="relative">
-              <CompanyNode exp={exp} className="right-0 translate-x-1/2" />
+              <span className="absolute left-full top-12 w-10 h-px bg-primary/40" aria-hidden="true" />
+              <span className="absolute left-full top-12 w-1.5 h-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/60" aria-hidden="true" />
+              <CompanyNode exp={exp} className="left-full ml-10 -translate-x-1/2" />
               <ExperienceCard exp={exp} />
             </div>
           ))}
@@ -120,7 +122,9 @@ function DoubleTimeline({ experience }: { experience: ExperienceItem[] }) {
         <div className="space-y-6 pt-16">
           {right.map((exp) => (
             <div key={exp.id} className="relative">
-              <CompanyNode exp={exp} className="left-0 -translate-x-1/2" />
+              <span className="absolute right-full top-12 w-10 h-px bg-primary/40" aria-hidden="true" />
+              <span className="absolute right-full top-12 w-1.5 h-1.5 translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/60" aria-hidden="true" />
+              <CompanyNode exp={exp} className="right-full mr-10 translate-x-1/2" />
               <ExperienceCard exp={exp} />
             </div>
           ))}
