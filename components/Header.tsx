@@ -40,6 +40,7 @@ export default function Header({ profile }: { profile: Profile }) {
   const navItems = [
     { label: "Home", href: isHome ? "#home" : "/#home" },
     { label: "Projects", href: isHome ? "#projects" : "/projects" },
+    { label: "Experience", href: isHome ? "#experience" : "/#experience" },
     { label: "Skills", href: isHome ? "#skills" : "/#skills" },
     { label: "Education", href: isHome ? "#education" : "/#education" },
     { label: "Reviews", href: isHome ? "#reviews" : "/#reviews" },

@@ -18,7 +18,7 @@ const marked = new Marked(
   })
 );
 
-type Tab = "profile" | "roles" | "projects" | "skills" | "categories" | "terminal" | "education" | "certificates" | "achievements" | "reviews" | "resume" | "blog";
+type Tab = "profile" | "roles" | "projects" | "skills" | "categories" | "terminal" | "experience" | "education" | "certificates" | "achievements" | "reviews" | "resume" | "blog";
 
 interface Profile {
   id: number; name: string; shortName: string; headerName: string; terminalPrompt: string;
@@ -35,6 +35,9 @@ interface Project { id: number; title: string; category: string; description: st
 interface Skill { id: number; name: string; icon: string; percent: number; level: string; category: string; sortOrder: number; }
 interface Education { id: number; institution: string; degree: string; field: string;
   startDate: string; endDate: string; description: string; sortOrder: number; }
+interface Experience { id: number; company: string; role: string; employmentType: string; location: string;
+  workMode: string; startDate: string; endDate: string; current: number; description: string;
+  companyLogo: string; companyUrl: string; skills: string; sortOrder: number; }
 interface Certificate { id: number; name: string; issuer: string; date: string; url: string; image: string; gridSpan: string; sortOrder: number; }
 interface Achievement { id: number; title: string; issuer: string; date: string; description: string; url: string; image: string; sortOrder: number; }
 interface Review { id: number; clientName: string; company: string; rating: number; text: string; date: string; sortOrder: number; }
@@ -49,6 +52,7 @@ const TABS: { key: Tab; label: string; icon: string }[] = [
   { key: "projects", label: "Projects", icon: "folder" },
   { key: "skills", label: "Skills", icon: "psychology" },
   { key: "categories", label: "Categories", icon: "category" },
+  { key: "experience", label: "Experience", icon: "work" },
   { key: "education", label: "Education", icon: "school" },
   { key: "certificates", label: "Certificates", icon: "workspace_premium" },
   { key: "achievements", label: "Achievements", icon: "emoji_events" },
@@ -78,6 +82,7 @@ export default function AdminPage() {
   const [roles, setRoles] = useState<Role[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [skills, setSkills] = useState<Skill[]>([]);
+  const [experience, setExperience] = useState<Experience[]>([]);
   const [education, setEducation] = useState<Education[]>([]);
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [achievements, setAchievements] = useState<Achievement[]>([]);
@@ -163,11 +168,12 @@ export default function AdminPage() {
   const loadAll = useCallback(async () => {
     setLoading(true);
     const settle = <T,>(p: Promise<T>, fallback: T) => p.catch(() => fallback);
-    const [p, r, pr, s, e, c, a, rev, t, cat, blog] = await Promise.all([
+    const [p, r, pr, s, x, e, c, a, rev, t, cat, blog] = await Promise.all([
       settle(api<Profile>("/profile"), null),
       settle(api<Role[]>("/roles"), []),
       settle(api<Project[]>("/projects"), []),
       settle(api<Skill[]>("/skills"), []),
+      settle(api<Experience[]>("/experience"), []),
       settle(api<Education[]>("/education"), []),
       settle(api<Certificate[]>("/certificates"), []),
       settle(api<Achievement[]>("/achievements"), []),
@@ -176,7 +182,7 @@ export default function AdminPage() {
       settle(api<Category[]>("/categories"), []),
       settle(api<BlogPost[]>("/blog"), []),
     ]);
-    setProfile(p); setRoles(r); setProjects(pr); setSkills(s);
+    setProfile(p); setRoles(r); setProjects(pr); setSkills(s); setExperience(x);
     setEducation(e); setCertificates(c); setAchievements(a); setReviews(rev); setTermInfo(t); setCategories(cat); setBlogPosts(blog);
     setLoading(false);
   }, []);
@@ -342,6 +348,26 @@ export default function AdminPage() {
       await api("/education", { method: "DELETE", body: JSON.stringify({ id }) });
       setEducation(await api<Education[]>("/education"));
     } catch (e) { alert("Failed to delete education: " + e); }
+  }
+
+  async function addExperience() {
+    try {
+      await api<Experience>("/experience", { method: "POST", body: JSON.stringify({ company: "New Company", role: "Role", sortOrder: experience.length }) });
+      setExperience(await api<Experience[]>("/experience"));
+    } catch (e) { alert("Failed to add experience: " + e); }
+  }
+  async function saveExperience(x: Experience) {
+    try {
+      await api("/experience", { method: "PUT", body: JSON.stringify(x) });
+      setExperience(await api<Experience[]>("/experience"));
+      flash();
+    } catch (e) { alert("Failed to save experience: " + e); }
+  }
+  async function removeExperience(id: number) {
+    try {
+      await api("/experience", { method: "DELETE", body: JSON.stringify({ id }) });
+      setExperience(await api<Experience[]>("/experience"));
+    } catch (e) { alert("Failed to delete experience: " + e); }
   }
 
   async function addCertificate() {
@@ -1067,6 +1093,85 @@ export default function AdminPage() {
                   </div>
                 </details>
               ))}
+            </div>
+          )}
+
+          {/* ─── Experience ───────────────────────────── */}
+          {tab === "experience" && (
+            <div className="space-y-4">
+              <SectionHeader title="Work Experience" onAdd={addExperience} />
+              <p className="text-on-surface-variant text-sm">LinkedIn-style work history. Lower sort order appears first on the site.</p>
+              {[...experience].reverse().map((x) => {
+                const empTypes = ["Full-time", "Part-time", "Contract", "Freelance", "Internship", "Apprenticeship", "Self-employed"];
+                const workModes = ["On-site", "Remote", "Hybrid"];
+                return (
+                  <details key={x.id} className="bg-surface border border-outline-variant rounded">
+                    <summary className="p-4 cursor-pointer flex justify-between items-center hover:bg-surface-variant">
+                      <span className="font-bold text-primary">
+                        {x.role}{x.role && x.company ? " @ " : ""}{x.company}
+                        {x.current > 0 && <span className="text-secondary ml-2 text-xs font-code-sm">[ CURRENT ]</span>}
+                      </span>
+                      <div className="flex gap-3">
+                        <button onClick={(ev) => { ev.stopPropagation(); saveExperience(x); }} className="text-primary text-xs hover:underline">Save</button>
+                        <button onClick={(ev) => { ev.stopPropagation(); removeExperience(x.id); }} className="text-error text-xs hover:underline">Delete</button>
+                      </div>
+                    </summary>
+                    <div className="p-4 space-y-3 border-t border-outline-variant">
+                      <div className="grid grid-cols-2 gap-3">
+                        {inp("Company", x.company, (v) => { const n = [...experience]; n[experience.indexOf(x)] = { ...x, company: v }; setExperience(n); })}
+                        {inp("Role / Title", x.role, (v) => { const n = [...experience]; n[experience.indexOf(x)] = { ...x, role: v }; setExperience(n); })}
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="text-xs text-on-surface-variant mb-1 block">Employment Type</label>
+                          <select
+                            className="w-full bg-surface border border-outline-variant rounded p-2 text-sm focus:border-primary outline-none"
+                            value={x.employmentType}
+                            onChange={(ev) => { const n = [...experience]; n[experience.indexOf(x)] = { ...x, employmentType: ev.target.value }; setExperience(n); }}
+                          >
+                            {empTypes.map((t) => <option key={t} value={t}>{t}</option>)}
+                            {x.employmentType && !empTypes.includes(x.employmentType) && <option value={x.employmentType}>{x.employmentType}</option>}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="text-xs text-on-surface-variant mb-1 block">Work Mode</label>
+                          <select
+                            className="w-full bg-surface border border-outline-variant rounded p-2 text-sm focus:border-primary outline-none"
+                            value={x.workMode}
+                            onChange={(ev) => { const n = [...experience]; n[experience.indexOf(x)] = { ...x, workMode: ev.target.value }; setExperience(n); }}
+                          >
+                            <option value="">Not specified</option>
+                            {workModes.map((m) => <option key={m} value={m}>{m}</option>)}
+                            {x.workMode && !workModes.includes(x.workMode) && <option value={x.workMode}>{x.workMode}</option>}
+                          </select>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        {inp("Location", x.location, (v) => { const n = [...experience]; n[experience.indexOf(x)] = { ...x, location: v }; setExperience(n); }, { placeholder: "City, Country" })}
+                        {inp("Company URL", x.companyUrl, (v) => { const n = [...experience]; n[experience.indexOf(x)] = { ...x, companyUrl: v }; setExperience(n); })}
+                      </div>
+                      <div className="grid grid-cols-3 gap-3 items-end">
+                        {inp("Start Date", x.startDate, (v) => { const n = [...experience]; n[experience.indexOf(x)] = { ...x, startDate: v }; setExperience(n); }, { placeholder: "Jan 2023" })}
+                        {inp("End Date", x.endDate, (v) => { const n = [...experience]; n[experience.indexOf(x)] = { ...x, endDate: v }; setExperience(n); }, { placeholder: "Dec 2024" })}
+                        <label className="flex items-center gap-2 text-sm text-on-surface pb-2.5">
+                          <input
+                            type="checkbox"
+                            checked={x.current > 0}
+                            onChange={(ev) => { const n = [...experience]; n[experience.indexOf(x)] = { ...x, current: ev.target.checked ? 1 : 0 }; setExperience(n); }}
+                          />
+                          Currently working here
+                        </label>
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        {inp("Company Logo URL", x.companyLogo, (v) => { const n = [...experience]; n[experience.indexOf(x)] = { ...x, companyLogo: v }; setExperience(n); })}
+                        {numInp("Sort Order", x.sortOrder, (v) => { const n = [...experience]; n[experience.indexOf(x)] = { ...x, sortOrder: v }; setExperience(n); })}
+                      </div>
+                      {inp("Description", x.description, (v) => { const n = [...experience]; n[experience.indexOf(x)] = { ...x, description: v }; setExperience(n); }, { multiline: true })}
+                      {inp("Skills (comma-separated)", x.skills, (v) => { const n = [...experience]; n[experience.indexOf(x)] = { ...x, skills: v }; setExperience(n); }, { placeholder: "React, Node.js, TypeScript" })}
+                    </div>
+                  </details>
+                );
+              })}
             </div>
           )}
 

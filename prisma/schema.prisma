@@ -40,6 +40,23 @@ model Education {
   sortOrder   Int    @default(0)
 }
 
+model Experience {
+  id             Int    @id @default(autoincrement())
+  company        String
+  role           String @default("")
+  employmentType String @default("Full-time")
+  location       String @default("")
+  workMode       String @default("")
+  startDate      String @default("")
+  endDate        String @default("")
+  current        Int    @default(0)
+  description    String @default("")
+  companyLogo    String @default("")
+  companyUrl     String @default("")
+  skills         String @default("")
+  sortOrder      Int    @default(0)
+}
+
 model Profile {
   id             Int    @id @default(1)
   name           String @default("")

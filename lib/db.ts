@@ -197,6 +197,43 @@ export async function deleteEducation(id: number) {
   }
 }
 
+// ─── Experience ─────────────────────────────────────────
+export async function getExperience() {
+  try {
+    return await prisma.experience.findMany({ orderBy: { sortOrder: "asc" } });
+  } catch {
+    return [];
+  }
+}
+
+export async function createExperience(data: any) {
+  try {
+    return await prisma.experience.create({ data });
+  } catch {
+    return null;
+  }
+}
+
+export async function updateExperience(id: number, data: any) {
+  try {
+    const existing = await prisma.experience.findUnique({ where: { id } });
+    if (!existing) {
+      return await prisma.experience.create({ data: { id, ...data } });
+    }
+    return await prisma.experience.update({ where: { id }, data });
+  } catch {
+    return null;
+  }
+}
+
+export async function deleteExperience(id: number) {
+  try {
+    return await prisma.experience.delete({ where: { id } });
+  } catch {
+    return null;
+  }
+}
+
 // ─── Certificates ───────────────────────────────────────
 export async function getCertificates() {
   try {

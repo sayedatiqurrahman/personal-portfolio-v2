@@ -3,6 +3,7 @@ import Header from "@/components/Header";
 import Hero from "@/components/Hero";
 import Projects from "@/components/Projects";
 import Skills from "@/components/Skills";
+import Experience from "@/components/Experience";
 import Education from "@/components/Education";
 import Certificates from "@/components/Certificates";
 import Reviews from "@/components/Reviews";
@@ -11,7 +12,7 @@ import Achievements from "@/components/Achievements";
 import Contact from "@/components/Contact";
 import Footer from "@/components/Footer";
 import FAB from "@/components/FAB";
-import { getProfile, getRoles, getProjects, getSkills, getEducation, getCertificates, getAchievements, getReviews, getTerminalInfo } from "@/lib/db";
+import { getProfile, getRoles, getProjects, getSkills, getExperience, getEducation, getCertificates, getAchievements, getReviews, getTerminalInfo } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -39,11 +40,12 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Home() {
-  const [profile, roles, projects, skills, education, certificates, achievements, reviews, terminalInfo] = await Promise.all([
+  const [profile, roles, projects, skills, experience, education, certificates, achievements, reviews, terminalInfo] = await Promise.all([
     getProfile(),
     getRoles(),
     getProjects(),
     getSkills(),
+    getExperience(),
     getEducation(),
     getCertificates(),
     getAchievements(),
@@ -95,6 +97,7 @@ export default async function Home() {
         <About profile={profile} />
         <Skills skills={skills} />
         <Projects projects={projects} />
+        <Experience experience={experience} />
         <Education education={education} />
         <Certificates certificates={certificates} />
         <Achievements achievements={achievements} />

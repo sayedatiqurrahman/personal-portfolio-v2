@@ -68,6 +68,23 @@ export interface Education {
   sortOrder: number;
 }
 
+export interface Experience {
+  id: number;
+  company: string;
+  role: string;
+  employmentType: string;
+  location: string;
+  workMode: string;
+  startDate: string;
+  endDate: string;
+  current: number;
+  description: string;
+  companyLogo: string;
+  companyUrl: string;
+  skills: string;
+  sortOrder: number;
+}
+
 export interface Certificate {
   id: number;
   name: string;
