@@ -16,7 +16,7 @@ function ExperienceCard({ exp }: { exp: ExperienceItem }) {
   const range = formatRange(exp);
 
   return (
-    <div className="terminal-border p-6 bg-surface-container-low">
+    <div className="terminal-border p-5 bg-surface-container-low">
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-1 mb-3">
         <div>
           <h3 className="text-on-surface font-bold text-lg">{exp.role || exp.company}</h3>
@@ -64,16 +64,16 @@ function ExperienceCard({ exp }: { exp: ExperienceItem }) {
   );
 }
 
-function CompanyNode({ exp, center = false }: { exp: ExperienceItem; center?: boolean }) {
+function CompanyNode({ exp, className }: { exp: ExperienceItem; className: string }) {
   return (
-    <span className={`absolute ${center ? "left-4 md:left-1/2" : "left-4 md:left-6"} top-6 w-8 h-8 md:w-12 md:h-12 -translate-x-1/2 rounded bg-surface-container-high border border-primary/30 flex items-center justify-center overflow-hidden text-primary font-bold text-sm z-10`}>
+    <span className={`absolute top-6 w-8 h-8 rounded bg-surface-container-high border border-primary/30 flex items-center justify-center overflow-hidden text-primary font-bold text-xs z-10 ${className}`}>
       {exp.companyLogo ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={exp.companyLogo}
           alt={exp.company}
-          width={48}
-          height={48}
+          width={32}
+          height={32}
           loading="lazy"
           decoding="async"
           className="w-full h-full object-contain"
@@ -82,6 +82,51 @@ function CompanyNode({ exp, center = false }: { exp: ExperienceItem; center?: bo
         exp.company.charAt(0).toUpperCase()
       )}
     </span>
+  );
+}
+
+function SingleTimeline({ experience }: { experience: ExperienceItem[] }) {
+  return (
+    <div className="relative">
+      <div className="absolute left-4 md:left-6 top-2 bottom-2 w-px bg-outline-variant/60" aria-hidden="true" />
+      <div className="space-y-6">
+        {experience.map((exp) => (
+          <div key={exp.id} className="relative pl-12 md:pl-16">
+            <CompanyNode exp={exp} className="left-4 md:left-6 -translate-x-1/2" />
+            <ExperienceCard exp={exp} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function DoubleTimeline({ experience }: { experience: ExperienceItem[] }) {
+  const left = experience.filter((_, i) => i % 2 === 0);
+  const right = experience.filter((_, i) => i % 2 === 1);
+
+  return (
+    <div className="relative">
+      <div className="absolute left-1/2 top-0 bottom-0 w-px -translate-x-1/2 bg-outline-variant/60" aria-hidden="true" />
+      <div className="grid grid-cols-2 gap-8">
+        <div className="space-y-6">
+          {left.map((exp) => (
+            <div key={exp.id} className="relative">
+              <CompanyNode exp={exp} className="right-0 translate-x-1/2" />
+              <ExperienceCard exp={exp} />
+            </div>
+          ))}
+        </div>
+        <div className="space-y-6 pt-16">
+          {right.map((exp) => (
+            <div key={exp.id} className="relative">
+              <CompanyNode exp={exp} className="left-0 -translate-x-1/2" />
+              <ExperienceCard exp={exp} />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -101,34 +146,16 @@ export default function Experience({
       </h2>
 
       {layout === "double" ? (
-        <div className="relative">
-          <div className="absolute left-4 md:left-1/2 top-0 bottom-0 w-px -translate-x-1/2 bg-outline-variant/60" aria-hidden="true" />
-          <div className="space-y-6 md:space-y-10">
-            {experience.map((exp, index) => {
-              const left = index % 2 === 0;
-              return (
-                <div key={exp.id} className="relative pl-12 md:pl-0 md:grid md:grid-cols-2 md:gap-16">
-                  <CompanyNode exp={exp} center />
-                  <div className={left ? "md:col-start-1" : "md:col-start-2"}>
-                    <ExperienceCard exp={exp} />
-                  </div>
-                </div>
-              );
-            })}
+        <>
+          <div className="md:hidden">
+            <SingleTimeline experience={experience} />
           </div>
-        </div>
+          <div className="hidden md:block">
+            <DoubleTimeline experience={experience} />
+          </div>
+        </>
       ) : (
-        <div className="relative">
-          <div className="absolute left-4 md:left-6 top-2 bottom-2 w-px bg-outline-variant/60" aria-hidden="true" />
-          <div className="space-y-6">
-            {experience.map((exp) => (
-              <div key={exp.id} className="relative pl-12 md:pl-16">
-                <CompanyNode exp={exp} />
-                <ExperienceCard exp={exp} />
-              </div>
-            ))}
-          </div>
-        </div>
+        <SingleTimeline experience={experience} />
       )}
     </section>
   );
