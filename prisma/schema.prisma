@@ -78,6 +78,9 @@ model Profile {
   footerText     String @default("")
   resumeUrl      String @default("")
   resumeFile     String @default("")
+  sectionOrder   String @default("[]")
+  experienceLayout String @default("single")
+  experienceSort   String @default("auto")
 }
 
 model Project {

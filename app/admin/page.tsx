@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { Marked } from "marked";
 import { markedHighlight } from "marked-highlight";
 import hljs from "highlight.js";
+import { parseSectionOrder, DEFAULT_SECTION_ORDER, sectionLabel, type SectionKey } from "@/lib/sections";
 
 const marked = new Marked(
   markedHighlight({
@@ -18,7 +19,7 @@ const marked = new Marked(
   })
 );
 
-type Tab = "profile" | "roles" | "projects" | "skills" | "categories" | "terminal" | "experience" | "education" | "certificates" | "achievements" | "reviews" | "resume" | "blog";
+type Tab = "profile" | "layout" | "roles" | "projects" | "skills" | "categories" | "terminal" | "experience" | "education" | "certificates" | "achievements" | "reviews" | "resume" | "blog";
 
 interface Profile {
   id: number; name: string; shortName: string; headerName: string; terminalPrompt: string;
@@ -26,6 +27,7 @@ interface Profile {
   statusLabel: string; profileImage: string; aboutImage: string;
   github: string; linkedin: string; twitter: string; email: string;
   footerText: string; resumeUrl: string; resumeFile: string;
+  sectionOrder: string; experienceLayout: string; experienceSort: string;
 }
 
 interface Role { id: number; title: string; sortOrder: number; }
@@ -47,6 +49,7 @@ interface BlogPost { id: number; title: string; slug: string; content: string; e
 
 const TABS: { key: Tab; label: string; icon: string }[] = [
   { key: "profile", label: "Profile", icon: "person" },
+  { key: "layout", label: "Page Layout", icon: "view_agenda" },
   { key: "roles", label: "Roles", icon: "badge" },
   { key: "terminal", label: "Terminal Info", icon: "terminal" },
   { key: "projects", label: "Projects", icon: "folder" },
@@ -213,6 +216,22 @@ export default function AdminPage() {
     } catch (e) { alert("Failed to save profile: " + e); }
   }
 
+  const layoutOrder: SectionKey[] = profile ? parseSectionOrder(profile.sectionOrder) : DEFAULT_SECTION_ORDER;
+
+  function moveSection(index: number, direction: -1 | 1) {
+    if (!profile) return;
+    const target = index + direction;
+    if (target < 0 || target >= layoutOrder.length) return;
+    const next = [...layoutOrder];
+    [next[index], next[target]] = [next[target], next[index]];
+    setProfile({ ...profile, sectionOrder: JSON.stringify(next) });
+  }
+
+  function resetSectionOrder() {
+    if (!profile) return;
+    setProfile({ ...profile, sectionOrder: JSON.stringify(DEFAULT_SECTION_ORDER) });
+  }
+
   async function addRole() {
     try {
       await api<Role>("/roles", { method: "POST", body: JSON.stringify({ title: "New Role", sortOrder: roles.length }) });
@@ -368,6 +387,21 @@ export default function AdminPage() {
       await api("/experience", { method: "DELETE", body: JSON.stringify({ id }) });
       setExperience(await api<Experience[]>("/experience"));
     } catch (e) { alert("Failed to delete experience: " + e); }
+  }
+  async function moveExperience(index: number, direction: -1 | 1) {
+    const target = index + direction;
+    if (target < 0 || target >= experience.length) return;
+    const reordered = [...experience];
+    [reordered[index], reordered[target]] = [reordered[target], reordered[index]];
+    const normalized = reordered.map((x, i) => ({ ...x, sortOrder: i }));
+    setExperience(normalized);
+    try {
+      await Promise.all(normalized.map((x) =>
+        api("/experience", { method: "PUT", body: JSON.stringify({ id: x.id, sortOrder: x.sortOrder }) })
+      ));
+      setExperience(await api<Experience[]>("/experience"));
+      flash();
+    } catch (e) { alert("Failed to reorder experience: " + e); }
   }
 
   async function addCertificate() {
@@ -655,6 +689,80 @@ export default function AdminPage() {
                 {inp("Email", profile.email, (v) => setProfile({ ...profile, email: v }))}
               </div>
               {inp("Footer Text", profile.footerText, (v) => setProfile({ ...profile, footerText: v }))}
+            </div>
+          )}
+
+          {/* ─── Page Layout ──────────────────────────── */}
+          {tab === "layout" && profile && (
+            <div className="space-y-6">
+              <div className="flex justify-between items-center">
+                <h2 className="text-lg font-bold text-primary">Page Layout</h2>
+                <div className="flex gap-2">
+                  <button onClick={resetSectionOrder} className="px-4 py-2 bg-surface-variant text-on-surface rounded text-sm font-bold">Reset Default</button>
+                  <button onClick={saveProfile} className="px-4 py-2 bg-primary text-on-primary rounded text-sm font-bold">Save Layout</button>
+                </div>
+              </div>
+              <p className="text-on-surface-variant text-sm">
+                Reorder the homepage sections. The hero always stays at the top. Changes apply after clicking Save Layout.
+              </p>
+
+              <div className="space-y-2">
+                {layoutOrder.map((key, index) => (
+                  <div key={key} className="bg-surface border border-outline-variant rounded p-3 flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <span className="text-on-surface-variant text-xs font-code-sm w-6">{String(index + 1).padStart(2, "0")}</span>
+                      <span className="font-bold text-on-surface">{sectionLabel(key)}</span>
+                    </div>
+                    <div className="flex gap-1">
+                      <button
+                        onClick={() => moveSection(index, -1)}
+                        disabled={index === 0}
+                        className="p-1 text-on-surface-variant hover:text-primary disabled:opacity-30"
+                        title="Move up"
+                      >
+                        <span className="material-symbols-outlined text-base">arrow_upward</span>
+                      </button>
+                      <button
+                        onClick={() => moveSection(index, 1)}
+                        disabled={index === layoutOrder.length - 1}
+                        className="p-1 text-on-surface-variant hover:text-primary disabled:opacity-30"
+                        title="Move down"
+                      >
+                        <span className="material-symbols-outlined text-base">arrow_downward</span>
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="border-t border-outline-variant pt-6 space-y-4">
+                <h3 className="font-bold text-primary">Experience Section</h3>
+                <div>
+                  <label className="text-xs text-on-surface-variant mb-1 block">Layout</label>
+                  <select
+                    className="w-full bg-surface border border-outline-variant rounded p-2 text-sm focus:border-primary outline-none"
+                    value={profile.experienceLayout}
+                    onChange={(e) => setProfile({ ...profile, experienceLayout: e.target.value })}
+                  >
+                    <option value="single">Single column — timeline on the left</option>
+                    <option value="double">Two columns — timeline in the center</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-xs text-on-surface-variant mb-1 block">Ordering</label>
+                  <select
+                    className="w-full bg-surface border border-outline-variant rounded p-2 text-sm focus:border-primary outline-none"
+                    value={profile.experienceSort}
+                    onChange={(e) => setProfile({ ...profile, experienceSort: e.target.value })}
+                  >
+                    <option value="auto">Auto — latest experience at the top</option>
+                    <option value="manual">Manual — reorder in the Experience tab</option>
+                  </select>
+                </div>
+                <p className="text-on-surface-variant text-xs">
+                  Auto mode always pins the most recent role to the top. Manual mode lets you reorder entries with the arrows in the Experience tab.
+                </p>
+              </div>
             </div>
           )}
 
@@ -1100,8 +1208,12 @@ export default function AdminPage() {
           {tab === "experience" && (
             <div className="space-y-4">
               <SectionHeader title="Work Experience" onAdd={addExperience} />
-              <p className="text-on-surface-variant text-sm">LinkedIn-style work history. Lower sort order appears first on the site.</p>
-              {[...experience].reverse().map((x) => {
+              <p className="text-on-surface-variant text-sm">
+                {profile?.experienceSort === "manual"
+                  ? "Manual ordering is on. Use the arrows to reorder entries."
+                  : "Auto ordering is on — the latest experience is always shown first."}
+              </p>
+              {experience.map((x, index) => {
                 const empTypes = ["Full-time", "Part-time", "Contract", "Freelance", "Internship", "Apprenticeship", "Self-employed"];
                 const workModes = ["On-site", "Remote", "Hybrid"];
                 return (
@@ -1111,7 +1223,27 @@ export default function AdminPage() {
                         {x.role}{x.role && x.company ? " @ " : ""}{x.company}
                         {x.current > 0 && <span className="text-secondary ml-2 text-xs font-code-sm">[ CURRENT ]</span>}
                       </span>
-                      <div className="flex gap-3">
+                      <div className="flex gap-3 items-center">
+                        {profile?.experienceSort === "manual" && (
+                          <>
+                            <button
+                              onClick={(ev) => { ev.stopPropagation(); moveExperience(index, -1); }}
+                              disabled={index === 0}
+                              className="text-on-surface-variant hover:text-primary disabled:opacity-30"
+                              title="Move up"
+                            >
+                              <span className="material-symbols-outlined text-base">arrow_upward</span>
+                            </button>
+                            <button
+                              onClick={(ev) => { ev.stopPropagation(); moveExperience(index, 1); }}
+                              disabled={index === experience.length - 1}
+                              className="text-on-surface-variant hover:text-primary disabled:opacity-30"
+                              title="Move down"
+                            >
+                              <span className="material-symbols-outlined text-base">arrow_downward</span>
+                            </button>
+                          </>
+                        )}
                         <button onClick={(ev) => { ev.stopPropagation(); saveExperience(x); }} className="text-primary text-xs hover:underline">Save</button>
                         <button onClick={(ev) => { ev.stopPropagation(); removeExperience(x.id); }} className="text-error text-xs hover:underline">Delete</button>
                       </div>
@@ -1162,10 +1294,7 @@ export default function AdminPage() {
                           Currently working here
                         </label>
                       </div>
-                      <div className="grid grid-cols-2 gap-3">
-                        {inp("Company Logo URL", x.companyLogo, (v) => { const n = [...experience]; n[experience.indexOf(x)] = { ...x, companyLogo: v }; setExperience(n); })}
-                        {numInp("Sort Order", x.sortOrder, (v) => { const n = [...experience]; n[experience.indexOf(x)] = { ...x, sortOrder: v }; setExperience(n); })}
-                      </div>
+                      {inp("Company Logo URL", x.companyLogo, (v) => { const n = [...experience]; n[experience.indexOf(x)] = { ...x, companyLogo: v }; setExperience(n); })}
                       {inp("Description", x.description, (v) => { const n = [...experience]; n[experience.indexOf(x)] = { ...x, description: v }; setExperience(n); }, { multiline: true })}
                       {inp("Skills (comma-separated)", x.skills, (v) => { const n = [...experience]; n[experience.indexOf(x)] = { ...x, skills: v }; setExperience(n); }, { placeholder: "React, Node.js, TypeScript" })}
                     </div>

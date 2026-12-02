@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Fragment } from "react";
 import Header from "@/components/Header";
 import Hero from "@/components/Hero";
 import Projects from "@/components/Projects";
@@ -13,6 +14,7 @@ import Contact from "@/components/Contact";
 import Footer from "@/components/Footer";
 import FAB from "@/components/FAB";
 import { getProfile, getRoles, getProjects, getSkills, getExperience, getEducation, getCertificates, getAchievements, getReviews, getTerminalInfo } from "@/lib/db";
+import { parseSectionOrder, type SectionKey } from "@/lib/sections";
 
 export const dynamic = "force-dynamic";
 
@@ -52,6 +54,21 @@ export default async function Home() {
     getReviews(),
     getTerminalInfo(),
   ]);
+
+  const sectionOrder = parseSectionOrder(profile.sectionOrder);
+  const experienceLayout = profile.experienceLayout === "double" ? "double" : "single";
+
+  const sections: Record<SectionKey, JSX.Element> = {
+    about: <About profile={profile} />,
+    experience: <Experience experience={experience} layout={experienceLayout} />,
+    skills: <Skills skills={skills} />,
+    projects: <Projects projects={projects} />,
+    education: <Education education={education} />,
+    certificates: <Certificates certificates={certificates} />,
+    achievements: <Achievements achievements={achievements} />,
+    reviews: <Reviews reviews={reviews} />,
+    contact: <Contact email={profile.email} />,
+  };
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -94,15 +111,9 @@ export default async function Home() {
       <Header profile={profile} />
       <main id="home" className="pt-24 min-h-screen">
         <Hero profile={profile} roles={roles} terminalInfo={terminalInfo} />
-        <About profile={profile} />
-        <Skills skills={skills} />
-        <Projects projects={projects} />
-        <Experience experience={experience} />
-        <Education education={education} />
-        <Certificates certificates={certificates} />
-        <Achievements achievements={achievements} />
-        <Reviews reviews={reviews} />
-        <Contact email={profile.email} />
+        {sectionOrder.map((key) => (
+          <Fragment key={key}>{sections[key]}</Fragment>
+        ))}
       </main>
       <Footer profile={profile} />
       <FAB />

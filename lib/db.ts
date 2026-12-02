@@ -28,6 +28,9 @@ const DEFAULT_PROFILE = {
   footerText: "",
   resumeUrl: "",
   resumeFile: "",
+  sectionOrder: "[]",
+  experienceLayout: "single",
+  experienceSort: "auto",
 };
 
 export async function getProfile() {
@@ -198,9 +201,28 @@ export async function deleteEducation(id: number) {
 }
 
 // ─── Experience ─────────────────────────────────────────
+function dateValue(value: string) {
+  if (!value) return 0;
+  const parsed = Date.parse(value);
+  return Number.isNaN(parsed) ? 0 : parsed;
+}
+
 export async function getExperience() {
   try {
-    return await prisma.experience.findMany({ orderBy: { sortOrder: "asc" } });
+    const profile = await prisma.profile.findUnique({ where: { id: 1 } });
+    const sortMode = profile?.experienceSort || "auto";
+    const items = await prisma.experience.findMany({ orderBy: { sortOrder: "asc" } });
+
+    if (sortMode === "manual") return items;
+
+    return items.sort((a, b) => {
+      if (b.current !== a.current) return b.current - a.current;
+      const startDiff = dateValue(b.startDate) - dateValue(a.startDate);
+      if (startDiff !== 0) return startDiff;
+      const endDiff = dateValue(b.endDate) - dateValue(a.endDate);
+      if (endDiff !== 0) return endDiff;
+      return a.sortOrder - b.sortOrder;
+    });
   } catch {
     return [];
   }

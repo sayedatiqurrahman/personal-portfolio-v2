@@ -19,6 +19,9 @@ export interface Profile {
   footerText: string;
   resumeUrl: string;
   resumeFile: string;
+  sectionOrder: string;
+  experienceLayout: string;
+  experienceSort: string;
 }
 
 export interface Role {
